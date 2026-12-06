@@ -1025,4 +1025,56 @@ The app opens at `http://localhost:8501`. Available tabs:
 
 The sidebar lets you adjust the checkpoint path, device (`auto`, `cpu`, `cuda`, `mps`), minimum confidence, maximum overlap (NMS), and maximum number of detections. The theme is defined in `.streamlit/config.toml`.
 
-**Note:** the model is trained on the 20 PASCAL VOC classes (person, dog, chair, car, etc.) and cannot detect other objects.
+**Note:** the model is trained on the 20 PASCAL VOC classes (person, dog, chair, car, etc.) and cannot detect other objects.## Trabajo final: evaluación y continuación del entrenamiento
+
+Deep Learning para Visión por Computadora, Centro Universitario de Guadalajara (UdeG).
+El reporte completo está en [`reporte/Reporte_SSD300_Pascal_VOC.pdf`](reporte/Reporte_SSD300_Pascal_VOC.pdf).
+
+### Resultados en VOC2007 test (4,952 imágenes)
+
+| Configuración | Entrenamiento | Decaimiento del lr | mAP (%) |
+| --- | --- | --- | --- |
+| Sin decaimiento, checkpoint intermedio | 22,000 pasos | No | 66.88 |
+| Sin decaimiento, último checkpoint | 24,000 pasos | No | 67.21 |
+| Con decaimiento (modelo final) | 24,000 pasos más 4 épocas | Una vez, a un décimo | 70.31 |
+| Tutorial original (reportado por su autor) | 232 épocas | Dos veces, a un décimo | 77.2 |
+
+Evaluado con confianza mínima 0.01, NMS 0.45 y máximo 200 detecciones por imagen, con la métrica VOC07 de 11 puntos.
+
+### Archivos del trabajo final
+
+| Archivo | Qué hace |
+| --- | --- |
+| `evaluar_reporte.py` | Evalúa uno o varios checkpoints: mAP, AP por clase, curvas precisión-recall, umbrales de confianza, NMS y pérdida en prueba. Es reanudable. |
+| `train_con_registro.py` | Continúa el entrenamiento desde un checkpoint con lr 0.0001, guardando la pérdida cada 50 pasos y un checkpoint por época. |
+| `figuras_reporte.py` | Genera las figuras del reporte a partir de `resultados_reporte/`. |
+| `notebooks/SSD300_entrenamiento_con_registro.ipynb` | Notebook de Google Colab, ya ejecutado y con sus salidas: la continuación del entrenamiento y su evaluación, en una GPU L4. |
+| `resultados_reporte/metricas_*.json` | Métricas de cada checkpoint evaluado. |
+| `resultados_reporte/entrenamiento/registro_*.csv` | Pérdida de entrenamiento y de prueba durante la continuación. |
+| `resultados_reporte/figuras/` | Figuras del reporte. |
+
+### Cómo reproducir
+
+Se necesita Pascal VOC en `data/` con la estructura que usa `create_data_lists.py` y un checkpoint `checkpoint_ssd300.pth.tar` en la raíz. Ni el dataset ni los checkpoints están en el repositorio.
+
+```bash
+uv sync
+uv run python create_data_lists.py
+
+# Evaluar checkpoints (mAP y demás métricas)
+uv run python evaluar_reporte.py --checkpoints checkpoint_ssd300.pth.tar
+
+# Continuar el entrenamiento con registro (5 épocas, lr 0.0001)
+uv run python train_con_registro.py
+
+# Regenerar las figuras
+uv run --with matplotlib python figuras_reporte.py
+```
+
+En Google Colab, abrir el notebook y correr las celdas en orden.
+
+### Notas
+
+- `train.py` conserva `iterations = 27000` como presupuesto configurado. Los checkpoints evaluados en el reporte se guardaron a los 22,000 y a los 24,000 pasos.
+- Los checkpoints pesan unos 200 MB cada uno y no están en el repositorio. El modelo final (época 4 de la continuación, 26,072 pasos, 70.31 mAP) se regenera con el notebook de Colab a partir del checkpoint de 24,000 pasos; el equipo conserva una copia.
+- `figuras_reporte.py` omite la figura de ejemplos si no existe el caché de detecciones que deja `evaluar_reporte.py`.
